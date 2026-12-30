@@ -1,1 +1,28 @@
-
+name: Build MSIX
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with: { version: '6.8.3', arch: win64_msvc2022_64 }
+      - name: Build
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          cmake --build build --config Release
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item build/Release/Tavrynexo.exe pkg
+          windeployqt --release --no-compiler-runtime pkg/Tavrynexo.exe
+          Copy-Item "C:/Program Files/Microsoft Visual Studio/2022/*/VC/Redist/MSVC/*/x64/Microsoft.VC14*.CRT/*.dll" pkg -Force
+          Copy-Item packaging/AppxManifest.xml pkg
+          Copy-Item packaging/Assets pkg -Recurse
+          $mk = Get-ChildItem "C:/Program Files (x86)/Windows Kits/10/bin/10.*/x64/makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $mk.FullName pack /d pkg /p TavrynexoUnInstaller_1.0.0.0_x64.msix /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
+      - uses: actions/upload-artifact@v4
+        with: { name: MSIX, path: '*.msix' }
