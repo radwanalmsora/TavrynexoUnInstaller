@@ -215,33 +215,6 @@ int main(int argc, char** argv) {
         win.setEnabled(true); load();
     });
 
-    QTranslator qtText;
-    auto retranslate = [&](int n) {
-        const QStringList codes{"ar", "en", "es", "ja", "fr"};
-        lang = n;
-        QLocale::setDefault(QLocale(codes[n]));
-        app.removeTranslator(&qtText);
-        if (qtText.load("qt_" + codes[n], app.applicationDirPath() + "/translations")) app.installTranslator(&qtText);
-        app.setLayoutDirection(n == 0 ? Qt::RightToLeft : Qt::LeftToRight);
-        for (int i = 0; i < sections.size(); ++i) nav->item(i)->setText(T(sections[i].second));
-        list->setHeaderLabels({T("app.program"), T("app.publisher"), T("app.version"), T("app.size"), T("app.installed_on")});
-        search->setPlaceholderText(T("app.search_by_program_name"));
-        remove->setText(T("app.uninstall_selected")); modify->setText(T("app.modify_installation")); refresh->setText(T("app.refresh_list"));
-        themeButton->setText(T("app.switch_light_dark_mode")); languageLabel->setText(T("app.language"));
-        orphans->setText(T("leftovers.old"));
-        force->setText(T("app.force_remove")); history->setText(T("app.history_and_backups")); admin->setText(T("app.run_as_administrator"));
-        for (auto& f : translators) f();
-        for (auto* l : soon) l->setText(T("app.this_section_is_coming_in"));
-        load();
-    };
-    int start = QStringList{"ar", "en", "es", "ja", "fr"}.indexOf(cfg.value("userLanguage", QLocale::system().uiLanguages().value(0).left(2)).toString());
-    if (start < 0) start = 1;
-    language->setCurrentIndex(start);
-    QObject::connect(language, &QComboBox::currentIndexChanged, [&](int n) {
-        cfg.setValue("userLanguage", QStringList{"ar", "en", "es", "ja", "fr"}[n]); // يُحفظ فقط إذا اختار المستخدم بنفسه
-        retranslate(n);
-    });
-
     auto* details = new QLabel; details->setWordWrap(true); details->setFixedWidth(240); details->setAlignment(Qt::AlignTop);
     details->setTextFormat(Qt::PlainText);
     QObject::connect(list, &QTreeWidget::currentItemChanged, [&](QTreeWidgetItem* it) {
@@ -273,6 +246,33 @@ int main(int argc, char** argv) {
         const Program p = all[it->data(0, Qt::UserRole).toInt()];
         if (QMessageBox::warning(&win, p.name, T("app.forced_removal_skips_the_program"), QMessageBox::Ok | QMessageBox::Cancel) != QMessageBox::Ok) return;
         deepClean(&win, p, all, true); load();
+    });
+
+    QTranslator qtText;
+    auto retranslate = [&](int n) {
+        const QStringList codes{"ar", "en", "es", "ja", "fr"};
+        lang = n;
+        QLocale::setDefault(QLocale(codes[n]));
+        app.removeTranslator(&qtText);
+        if (qtText.load("qt_" + codes[n], app.applicationDirPath() + "/translations")) app.installTranslator(&qtText);
+        app.setLayoutDirection(n == 0 ? Qt::RightToLeft : Qt::LeftToRight);
+        for (int i = 0; i < sections.size(); ++i) nav->item(i)->setText(T(sections[i].second));
+        list->setHeaderLabels({T("app.program"), T("app.publisher"), T("app.version"), T("app.size"), T("app.installed_on")});
+        search->setPlaceholderText(T("app.search_by_program_name"));
+        remove->setText(T("app.uninstall_selected")); modify->setText(T("app.modify_installation")); refresh->setText(T("app.refresh_list"));
+        themeButton->setText(T("app.switch_light_dark_mode")); languageLabel->setText(T("app.language"));
+        orphans->setText(T("leftovers.old"));
+        force->setText(T("app.force_remove")); history->setText(T("app.history_and_backups")); admin->setText(T("app.run_as_administrator"));
+        for (auto& f : translators) f();
+        for (auto* l : soon) l->setText(T("app.this_section_is_coming_in"));
+        load();
+    };
+    int start = QStringList{"ar", "en", "es", "ja", "fr"}.indexOf(cfg.value("userLanguage", QLocale::system().uiLanguages().value(0).left(2)).toString());
+    if (start < 0) start = 1;
+    language->setCurrentIndex(start);
+    QObject::connect(language, &QComboBox::currentIndexChanged, [&](int n) {
+        cfg.setValue("userLanguage", QStringList{"ar", "en", "es", "ja", "fr"}[n]); // يُحفظ فقط إذا اختار المستخدم بنفسه
+        retranslate(n);
     });
 
     auto* layout = new QHBoxLayout(&win); layout->addWidget(nav); layout->addWidget(pages, 1);
